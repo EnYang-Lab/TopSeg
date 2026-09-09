@@ -6,6 +6,10 @@ import suite2p as s2p
 import tifffile as tf
 
 from pathlib import Path
+from .params import Params, params
+from .denoise import denoise
+#from .masking import 
+from .register import register
 from dataclasses import dataclass
 
 ######
@@ -44,56 +48,22 @@ from skimage.morphology import binary_erosion as bin_e
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
-@dataclass
-class Params:
-    input_dir:  Path | str
-    output_dir: Path | str
-    temp_dir:   Path | str
 
-    client:    str
-    n_workers: int
+def run_pipeline(
+    params: Params = params
+    s2p_opts: dict = {}
+    ) -> None:
 
-    skip_conversion:   bool
-    skip_registration: bool
-    skip_save_tiffs:   bool
+    opts = s2p.run_s2p.default_opts()
+    opts.update(s2p_opts)
 
-    steps:      list[int]   | np.array(dtype=int)
-    thresholds: list[float] | np.array(dtype=float)
-    mask_step:  float
+    denoise(params)
+    register(params, opts)
 
-    min_size: int
-    roi_mask: np.array(dtype=bool)
+    return
 
 
 if __name__ == '__main__':
-    params = Params(
-        input_dir  = '',
-        output_dir = '',
-        temp_dir   = '',
+    s2p_opts = s2p.run_s2p.default_opts()
 
-        client    = '',
-        n_workers = 4,
-
-        skip_conversion   = False,
-        skip_registration = False,
-        skip_save_tiffs   = False,
-
-        steps      = [10000, 2500, 1000, 500, 250, 100],
-        thresholds = [1, 2, 3],
-        mask_step  = 0.25,
-
-        min_size = 5,
-        roi_mask = np.array([
-            [0, 1, 1, 1, 0],
-            [1, 1, 1, 1, 1],
-            [1, 1, 1, 1, 1],
-            [1, 1, 1, 1, 1],
-            [0, 1, 1, 1, 0]
-        ])
-    )
-
-
-
-
-
-    
+    run_pipeline(params, s2p_opts)

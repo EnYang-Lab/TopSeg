@@ -1,17 +1,24 @@
-import logging
-
 import numpy as np
-import suite2p as s2p
 
 from pathlib import Path
 from dataclasses import dataclass
 
 
+DEFAULT_PATH = Path('/tmp/topseg/default')
+H5   = '.h5'
+HDF5 = '.hdf5'
+TIF  = '.tif'
+NPY  = '.npy'
+DEFAULT_KEY = 'data'
+
+
 @dataclass
 class Params:
-    input_dir:  Path | str
-    output_dir: Path | str
-    temp_dir:   Path | str
+    input_dir:  Path
+    output_dir: Path
+    temp_dir:   Path
+    filetype:   str
+    data_key:   str
 
     client:    str
     n_workers: int
@@ -20,8 +27,9 @@ class Params:
     skip_registration: bool
     use_memmap:        bool
 
-    steps:      list[int]   | np.array(dtype=int)
-    thresholds: list[float] | np.array(dtype=float)
+    b_size:     int
+    steps:      list[int]
+    thresholds: list[float]
     mask_step:  float
 
     min_size: int
@@ -29,12 +37,14 @@ class Params:
 
 
 params = Params(
-    input_dir  = '',
-    output_dir = '',
-    temp_dir   = '',
+    input_dir  = DEFAULT_PATH,
+    output_dir = DEFAULT_PATH,
+    temp_dir   = DEFAULT_PATH,
+    filetype   = H5,
+    data_key   = DEFAULT_KEY,
 
     client    = '',
-    n_workers = 4,
+    n_workers = 8,
 
     skip_conversion   = False,
     skip_registration = False,
