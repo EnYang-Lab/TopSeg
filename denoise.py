@@ -41,36 +41,9 @@ def batch_scan(
     return distributions
 
 def graph_distributions(
+        distributions: list,
         params: Params
     ) -> None:
-
-def remove_background(
-    params: Params = params,
-    ) -> None:
-
-    files = sorted([f for f in params.input_dir if f.suffix == params.filetype])
-    Lz, Ly, Lx = read_dims(files[0])
-    Lt = len(files)
-    
-    log.info('Building intensity distributions across %s frames', Lt)
-    q, r = divmod(Lt, params.b_size)
-    Lb = q + 1 if r > 0 else q
-    batches = [range(b*params.b_size, min((b+1)*params.b_size, Lt)) for b in range(Lb)]
-    pfxn = partial(batch_scan,
-        filepaths=files,
-        steps=params.steps
-    )
-
-    distributions = []
-    cntx = mp.get_context('spawn')
-    with cntx.Pool(processes=params.n_workers) as pool:
-        for batch in tqdm(
-            pool.imap_unordered(pfxn, [batches[b] for b in range(Lb)]),
-            desc='Scanning frames',
-            total=Lb
-        ):
-            distributions.extend(batch)
-    distributions = [d[1] for d in sorted(distributions, key=lambda d: d[0])]
 
     plt.figure()
     for i in range(len(params.steps)):
@@ -112,8 +85,48 @@ def remove_background(
         plt.suptitle('Rasterized Intensity Heatmap of Pixel Intensities Across Frames')
         plt.tight_layout()
         plt.savefig(params.ouput_dir / 'rasterized_intensity_heatmap.png', dpi=600)
+    return
 
+def find_threshold(
+    params: Params = params,
+    ) -> float:
+
+    files = sorted([f for f in params.input_dir if f.suffix == params.filetype])
+    Lz, Ly, Lx = read_dims(files[0])
+    Lt = len(files)
+    
+    log.info('Building intensity distributions across %s frames', Lt)
+    q, r = divmod(Lt, params.b_size)
+    Lb = q + 1 if r > 0 else q
+    batches = [range(b*params.b_size, min((b+1)*params.b_size, Lt)) for b in range(Lb)]
+    pfxn = partial(batch_scan,
+        filepaths=files,
+        steps=params.steps
+    )
+
+    distributions = []
+    cntx = mp.get_context('spawn')
+    with cntx.Pool(processes=params.n_workers) as pool:
+        for batch in tqdm(
+            pool.imap_unordered(pfxn, [batches[b] for b in range(Lb)]),
+            desc='Scanning frames',
+            total=Lb
+        ):
+            distributions.extend(batch)
+    distributions = [d[1] for d in sorted(distributions, key=lambda d: d[0])]
+
+    log.info('Building intensity distribution graph', Lt)
+    graph_distributions(distributions, params)
+    log.info('Rasterized intensity heatmap saved to %s. Check before selecting multiplier')
+
+    threshold = safe_input('Select a number of standard deviations to remove: ', float)
+    log.info('User selected %.3f standard deviations as threshold', threshold)
+    return threshold
+
+def remove_background(
+    threshold: float,
+    params: Params
+    ) -> None:
 
 
     return
-
